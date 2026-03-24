@@ -1,0 +1,837 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Baiano Utilidades</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#fff7ed', 100: '#ffedd5', 200: '#fed7aa', 300: '#fdba74',
+                            400: '#fb923c', 500: '#f97316', 600: '#ea580c', 700: '#c2410c',
+                            800: '#9a3412', 900: '#7c2d12'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .modal-open { animation: fadeIn 0.2s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+        .toast-show { transform: translateY(0) !important; opacity: 1 !important; }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen">
+    
+    <!-- Tela de Login -->
+    <div id="login-screen" class="fixed inset-0 bg-gradient-to-br from-gray-800 to-gray-900 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-8 text-center">
+            <div class="w-20 h-20 bg-brand-100 rounded-full flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-lock text-brand-500 text-3xl"></i>
+            </div>
+            <h1 class="text-2xl font-bold text-gray-800 mb-2">Área Restrita</h1>
+            <p class="text-gray-500 mb-6">Digite a senha para acessar o painel</p>
+            <form onsubmit="checkPassword(event)">
+                <input type="password" id="admin-password" placeholder="Senha" required
+                    class="w-full px-4 py-3 border-2 border-gray-200 rounded-xl focus:border-brand-500 focus:outline-none mb-4 text-center text-lg">
+                <p id="login-error" class="text-red-500 text-sm mb-4 hidden">Senha incorreta!</p>
+                <button type="submit" class="w-full bg-brand-500 hover:bg-brand-600 text-white py-3 rounded-xl font-bold transition">
+                    <i class="fas fa-sign-in-alt mr-2"></i>Entrar
+                </button>
+            </form>
+            <a href="index.html" class="inline-block mt-4 text-gray-400 hover:text-gray-600 text-sm">
+                <i class="fas fa-arrow-left mr-1"></i>Voltar ao catálogo
+            </a>
+        </div>
+    </div>
+
+    <!-- Conteúdo Admin (escondido até login) -->
+    <div id="admin-content" class="hidden">
+    
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-gray-800 to-gray-900 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <i class="fas fa-cog text-2xl"></i>
+                <div>
+                    <h1 class="text-xl font-bold">Painel Admin</h1>
+                    <p class="text-xs opacity-70">Baiano Utilidades</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="index.html" class="bg-brand-500 hover:bg-brand-600 px-4 py-2 rounded-lg transition flex items-center gap-2">
+                    <i class="fas fa-store"></i>
+                    <span class="hidden sm:inline">Ver Catálogo</span>
+                </a>
+                <button onclick="logout()" class="bg-red-500 hover:bg-red-600 px-3 py-2 rounded-lg transition" title="Sair">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="bg-white border-b shadow-sm sticky top-0 z-30">
+        <div class="container mx-auto px-4">
+            <div class="flex">
+                <button onclick="switchTab('produtos')" class="tab-btn active px-6 py-4 font-medium border-b-2 border-brand-500 text-brand-600" data-tab="produtos">
+                    <i class="fas fa-box mr-2"></i>Produtos
+                </button>
+                <button onclick="switchTab('categorias')" class="tab-btn px-6 py-4 font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="categorias">
+                    <i class="fas fa-folder mr-2"></i>Categorias
+                </button>
+                <button onclick="switchTab('config')" class="tab-btn px-6 py-4 font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="config">
+                    <i class="fas fa-download mr-2"></i>Exportar/Importar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Conteúdo -->
+    <main class="container mx-auto px-4 py-6">
+        
+        <!-- Tab: Produtos -->
+        <div id="tab-produtos" class="tab-content">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Produtos</h2>
+                    <p class="text-gray-500" id="products-count">0 produtos cadastrados</p>
+                </div>
+                <button onclick="openProductModal()" class="bg-brand-500 hover:bg-brand-600 text-white px-6 py-3 rounded-xl font-medium flex items-center gap-2 transition">
+                    <i class="fas fa-plus"></i> Novo Produto
+                </button>
+            </div>
+            
+            <!-- Lista de Produtos -->
+            <div id="products-list" class="grid gap-4">
+                <!-- Produtos inseridos via JS -->
+            </div>
+        </div>
+
+        <!-- Tab: Categorias -->
+        <div id="tab-categorias" class="tab-content hidden">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">Categorias</h2>
+                    <p class="text-gray-500" id="categories-count">0 categorias</p>
+                </div>
+                <button onclick="openCategoryModal()" class="bg-brand-500 hover:bg-brand-600 text-white px-6 py-3 rounded-xl font-medium flex items-center gap-2 transition">
+                    <i class="fas fa-plus"></i> Nova Categoria
+                </button>
+            </div>
+            
+            <!-- Lista de Categorias -->
+            <div id="categories-list" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                <!-- Categorias inseridas via JS -->
+            </div>
+        </div>
+
+        <!-- Tab: Exportar/Importar -->
+        <div id="tab-config" class="tab-content hidden">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">Exportar / Importar Dados</h2>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Exportar -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4"><i class="fas fa-download text-green-500 mr-2"></i>Exportar</h3>
+                    <p class="text-gray-600 mb-4">Baixe seus dados para backup ou para usar em outro dispositivo.</p>
+                    <button onclick="exportData()" class="w-full bg-green-500 hover:bg-green-600 text-white py-3 rounded-lg font-medium transition">
+                        <i class="fas fa-file-export mr-2"></i>Baixar Dados (JSON)
+                    </button>
+                </div>
+                
+                <!-- Importar -->
+                <div class="bg-white rounded-xl shadow-md p-6">
+                    <h3 class="text-lg font-bold text-gray-800 mb-4"><i class="fas fa-upload text-blue-500 mr-2"></i>Importar</h3>
+                    <p class="text-gray-600 mb-4">Carregue dados de um arquivo JSON exportado anteriormente.</p>
+                    <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(this)">
+                    <button onclick="document.getElementById('import-file').click()" class="w-full bg-blue-500 hover:bg-blue-600 text-white py-3 rounded-lg font-medium transition">
+                        <i class="fas fa-file-import mr-2"></i>Selecionar Arquivo
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Limpar Dados -->
+            <div class="bg-red-50 border border-red-200 rounded-xl p-6 mt-6">
+                <h3 class="text-lg font-bold text-red-700 mb-2"><i class="fas fa-exclamation-triangle mr-2"></i>Zona de Perigo</h3>
+                <p class="text-red-600 mb-4">Isso irá apagar todos os produtos e categorias. Esta ação não pode ser desfeita.</p>
+                <button onclick="clearAllData()" class="bg-red-500 hover:bg-red-600 text-white px-6 py-2 rounded-lg font-medium transition">
+                    <i class="fas fa-trash mr-2"></i>Limpar Todos os Dados
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Produto -->
+    <div id="product-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this)closeProductModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto modal-open">
+            <div class="p-6 border-b flex items-center justify-between">
+                <h3 id="product-modal-title" class="text-xl font-bold text-gray-800">Novo Produto</h3>
+                <button onclick="closeProductModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <form id="product-form" onsubmit="saveProduct(event)" class="p-6 space-y-4">
+                <input type="hidden" id="product-id">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nome do Produto *</label>
+                    <input type="text" id="product-name" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none">
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Preço *</label>
+                        <input type="number" id="product-price" step="0.01" min="0" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Categoria *</label>
+                        <select id="product-category" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none">
+                            <!-- Opções inseridas via JS -->
+                        </select>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Imagem do Produto *</label>
+                    
+                    <!-- Tabs: Upload ou URL -->
+                    <div class="flex gap-2 mb-3">
+                        <button type="button" onclick="switchImageTab('upload')" id="tab-upload" class="flex-1 py-2 px-3 rounded-lg text-sm font-medium bg-brand-500 text-white transition">
+                            <i class="fas fa-upload mr-1"></i>Upload
+                        </button>
+                        <button type="button" onclick="switchImageTab('url')" id="tab-url" class="flex-1 py-2 px-3 rounded-lg text-sm font-medium bg-gray-200 text-gray-700 transition">
+                            <i class="fas fa-link mr-1"></i>URL
+                        </button>
+                    </div>
+                    
+                    <!-- Upload do computador -->
+                    <div id="image-upload-area">
+                        <label class="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-gray-300 rounded-xl cursor-pointer hover:border-brand-500 hover:bg-brand-50 transition">
+                            <div class="flex flex-col items-center justify-center pt-5 pb-6" id="upload-placeholder">
+                                <i class="fas fa-cloud-upload-alt text-3xl text-gray-400 mb-2"></i>
+                                <p class="text-sm text-gray-500">Clique para selecionar imagem</p>
+                                <p class="text-xs text-gray-400">PNG, JPG (max 2MB)</p>
+                            </div>
+                            <img id="image-preview" src="" class="hidden max-h-28 rounded-lg object-contain">
+                            <input type="file" id="product-image-file" accept="image/*" class="hidden" onchange="handleImageUpload(this)">
+                        </label>
+                    </div>
+                    
+                    <!-- URL da imagem -->
+                    <div id="image-url-area" class="hidden">
+                        <input type="url" id="product-image-url" placeholder="https://exemplo.com/imagem.jpg" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none">
+                    </div>
+                    
+                    <!-- Campo hidden para guardar a imagem final -->
+                    <input type="hidden" id="product-image" value="">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                    <textarea id="product-description" rows="3" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none resize-none"></textarea>
+                </div>
+                
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeProductModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-medium transition">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-brand-500 hover:bg-brand-600 text-white py-3 rounded-xl font-medium transition">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Categoria -->
+    <div id="category-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4" onclick="if(event.target===this)closeCategoryModal()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md modal-open">
+            <div class="p-6 border-b flex items-center justify-between">
+                <h3 id="category-modal-title" class="text-xl font-bold text-gray-800">Nova Categoria</h3>
+                <button onclick="closeCategoryModal()" class="text-gray-400 hover:text-gray-600 text-2xl">&times;</button>
+            </div>
+            <form id="category-form" onsubmit="saveCategory(event)" class="p-6 space-y-4">
+                <input type="hidden" id="category-id">
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Nome *</label>
+                    <input type="text" id="category-name" required class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Slug *</label>
+                    <input type="text" id="category-slug" required placeholder="ex: papelaria" class="w-full px-4 py-3 border border-gray-300 rounded-xl focus:border-brand-500 focus:outline-none lowercase">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Ícone</label>
+                    <div id="icon-grid" class="grid grid-cols-8 gap-2 max-h-32 overflow-y-auto p-2 bg-gray-50 rounded-xl">
+                        <!-- Ícones inseridos via JS -->
+                    </div>
+                    <input type="hidden" id="category-icon" value="fa-folder">
+                </div>
+                
+                <div class="flex gap-3 pt-4">
+                    <button type="button" onclick="closeCategoryModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-medium transition">Cancelar</button>
+                    <button type="submit" class="flex-1 bg-brand-500 hover:bg-brand-600 text-white py-3 rounded-xl font-medium transition">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal: Confirmar Exclusão -->
+    <div id="delete-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center modal-open">
+            <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <i class="fas fa-trash text-red-500 text-2xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-800 mb-2">Confirmar Exclusão</h3>
+            <p class="text-gray-600 mb-6">Deseja realmente excluir <strong id="delete-item-name"></strong>?</p>
+            <div class="flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-700 py-3 rounded-xl font-medium transition">Cancelar</button>
+                <button onclick="confirmDelete()" class="flex-1 bg-red-500 hover:bg-red-600 text-white py-3 rounded-xl font-medium transition">Excluir</button>
+            </div>
+        </div>
+    </div>
+
+    </div><!-- Fim admin-content -->
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-lg transition-all duration-300 transform translate-y-20 opacity-0 z-50">
+        <span id="toast-message"></span>
+    </div>
+
+    <script src="config.js"></script>
+    <script>
+        // ========================================
+        // ESTADO
+        // ========================================
+        var state = {
+            products: [],
+            categories: [],
+            currentTab: 'produtos',
+            editingId: null,
+            deleteType: null,
+            deleteId: null
+        };
+
+        var ICONS = ['fa-pencil', 'fa-pen', 'fa-book', 'fa-toolbox', 'fa-umbrella-beach', 'fa-box', 'fa-folder', 'fa-tag', 'fa-star', 'fa-heart', 'fa-home', 'fa-car', 'fa-shirt', 'fa-gift', 'fa-gamepad', 'fa-music', 'fa-camera', 'fa-phone', 'fa-laptop', 'fa-tv', 'fa-utensils', 'fa-mug-hot', 'fa-leaf', 'fa-sun', 'fa-gem', 'fa-crown', 'fa-baby', 'fa-dog', 'fa-cat', 'fa-paw', 'fa-futbol', 'fa-dumbbell'];
+
+        // ========================================
+        // INICIALIZAÇÃO
+        // ========================================
+        document.addEventListener('DOMContentLoaded', function() {
+            loadData();
+            renderProducts();
+            renderCategories();
+            renderIconGrid();
+        });
+
+        function loadData() {
+            try {
+                var savedProducts = localStorage.getItem('catalogo_products');
+                var savedCategories = localStorage.getItem('catalogo_categories');
+                
+                state.products = savedProducts ? JSON.parse(savedProducts) : [];
+                state.categories = savedCategories ? JSON.parse(savedCategories) : [
+                    { id: 1, name: 'Papelaria', slug: 'papelaria', icon: 'fa-pencil' },
+                    { id: 2, name: 'Utilidades', slug: 'utilidades', icon: 'fa-toolbox' },
+                    { id: 3, name: 'Praia', slug: 'praia', icon: 'fa-umbrella-beach' },
+                    { id: 4, name: 'Outros', slug: 'outros', icon: 'fa-box' }
+                ];
+            } catch (e) {
+                state.products = [];
+                state.categories = [];
+            }
+        }
+
+        function saveData() {
+            localStorage.setItem('catalogo_products', JSON.stringify(state.products));
+            localStorage.setItem('catalogo_categories', JSON.stringify(state.categories));
+        }
+
+        // ========================================
+        // TABS
+        // ========================================
+        function switchTab(tab) {
+            state.currentTab = tab;
+            
+            document.querySelectorAll('.tab-btn').forEach(function(btn) {
+                btn.classList.remove('active', 'border-brand-500', 'text-brand-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+            
+            document.querySelector('[data-tab="' + tab + '"]').classList.add('active', 'border-brand-500', 'text-brand-600');
+            document.querySelector('[data-tab="' + tab + '"]').classList.remove('border-transparent', 'text-gray-500');
+            
+            document.querySelectorAll('.tab-content').forEach(function(el) { el.classList.add('hidden'); });
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+        }
+
+        // ========================================
+        // PRODUTOS
+        // ========================================
+        function renderProducts() {
+            var container = document.getElementById('products-list');
+            document.getElementById('products-count').textContent = state.products.length + ' produtos cadastrados';
+            
+            if (state.products.length === 0) {
+                container.innerHTML = '<div class="text-center py-12 text-gray-400"><i class="fas fa-box-open text-5xl mb-4"></i><p>Nenhum produto cadastrado</p></div>';
+                return;
+            }
+            
+            var html = '';
+            state.products.forEach(function(p) {
+                html += '<div class="bg-white rounded-xl shadow-md p-4 flex gap-4 items-center">';
+                html += '<img src="' + p.image + '" class="w-20 h-20 rounded-lg object-cover" onerror="this.src=\'https://via.placeholder.com/80\'">';
+                html += '<div class="flex-1 min-w-0">';
+                html += '<h4 class="font-semibold text-gray-800 truncate">' + p.name + '</h4>';
+                html += '<p class="text-sm text-gray-500">' + p.category + '</p>';
+                html += '<p class="text-brand-600 font-bold">R$ ' + p.price.toFixed(2).replace('.', ',') + '</p>';
+                html += '</div>';
+                html += '<div class="flex gap-2">';
+                html += '<button onclick="editProduct(' + p.id + ')" class="w-10 h-10 bg-blue-100 hover:bg-blue-200 text-blue-600 rounded-lg transition"><i class="fas fa-edit"></i></button>';
+                html += '<button onclick="deleteProduct(' + p.id + ')" class="w-10 h-10 bg-red-100 hover:bg-red-200 text-red-600 rounded-lg transition"><i class="fas fa-trash"></i></button>';
+                html += '</div></div>';
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function openProductModal(id) {
+            var modal = document.getElementById('product-modal');
+            var title = document.getElementById('product-modal-title');
+            var select = document.getElementById('product-category');
+            
+            // Preencher categorias
+            select.innerHTML = state.categories.map(function(c) {
+                return '<option value="' + c.slug + '">' + c.name + '</option>';
+            }).join('');
+            
+            // Reset campos de imagem
+            resetImageFields();
+            
+            if (id) {
+                var product = state.products.find(function(p) { return p.id === id; });
+                if (product) {
+                    title.textContent = 'Editar Produto';
+                    document.getElementById('product-id').value = product.id;
+                    document.getElementById('product-name').value = product.name;
+                    document.getElementById('product-price').value = product.price;
+                    document.getElementById('product-category').value = product.category;
+                    document.getElementById('product-image').value = product.image;
+                    document.getElementById('product-description').value = product.description || '';
+                    
+                    // Se ja tem imagem, mostrar preview
+                    if (product.image) {
+                        var preview = document.getElementById('image-preview');
+                        var placeholder = document.getElementById('upload-placeholder');
+                        preview.src = product.image;
+                        preview.classList.remove('hidden');
+                        placeholder.classList.add('hidden');
+                    }
+                }
+            } else {
+                title.textContent = 'Novo Produto';
+                document.getElementById('product-form').reset();
+                document.getElementById('product-id').value = '';
+                document.getElementById('product-image').value = '';
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeProductModal() {
+            document.getElementById('product-modal').classList.add('hidden');
+        }
+
+        function saveProduct(e) {
+            e.preventDefault();
+            
+            var id = document.getElementById('product-id').value;
+            
+            // Pegar imagem do campo hidden (pode ser base64 ou URL)
+            var imageValue = document.getElementById('product-image').value.trim();
+            
+            // Se estiver na aba URL, pegar de la
+            var urlInput = document.getElementById('product-image-url');
+            if (!document.getElementById('image-url-area').classList.contains('hidden') && urlInput.value.trim()) {
+                imageValue = urlInput.value.trim();
+            }
+            
+            if (!imageValue) {
+                showToast('Selecione uma imagem!');
+                return;
+            }
+            
+            var product = {
+                id: id ? parseInt(id) : Date.now(),
+                name: document.getElementById('product-name').value.trim(),
+                price: parseFloat(document.getElementById('product-price').value),
+                category: document.getElementById('product-category').value,
+                image: imageValue,
+                description: document.getElementById('product-description').value.trim()
+            };
+            
+            if (id) {
+                var index = state.products.findIndex(function(p) { return p.id === parseInt(id); });
+                if (index !== -1) state.products[index] = product;
+            } else {
+                state.products.push(product);
+            }
+            
+            saveData();
+            renderProducts();
+            closeProductModal();
+            showToast(id ? 'Produto atualizado!' : 'Produto cadastrado!');
+        }
+
+        function editProduct(id) {
+            openProductModal(id);
+        }
+
+        function deleteProduct(id) {
+            var product = state.products.find(function(p) { return p.id === id; });
+            if (product) {
+                state.deleteType = 'product';
+                state.deleteId = id;
+                document.getElementById('delete-item-name').textContent = product.name;
+                document.getElementById('delete-modal').classList.remove('hidden');
+            }
+        }
+
+        // ========================================
+        // CATEGORIAS
+        // ========================================
+        function renderCategories() {
+            var container = document.getElementById('categories-list');
+            document.getElementById('categories-count').textContent = state.categories.length + ' categorias';
+            
+            if (state.categories.length === 0) {
+                container.innerHTML = '<div class="text-center py-12 text-gray-400 col-span-full"><i class="fas fa-folder-open text-5xl mb-4"></i><p>Nenhuma categoria</p></div>';
+                return;
+            }
+            
+            var html = '';
+            state.categories.forEach(function(c) {
+                html += '<div class="bg-white rounded-xl shadow-md p-4 flex items-center gap-4">';
+                html += '<div class="w-12 h-12 bg-brand-100 rounded-lg flex items-center justify-center"><i class="fas ' + c.icon + ' text-brand-600 text-xl"></i></div>';
+                html += '<div class="flex-1">';
+                html += '<h4 class="font-semibold text-gray-800">' + c.name + '</h4>';
+                html += '<p class="text-sm text-gray-500">' + c.slug + '</p>';
+                html += '</div>';
+                html += '<div class="flex gap-2">';
+                html += '<button onclick="editCategory(' + c.id + ')" class="w-10 h-10 bg-blue-100 hover:bg-blue-200 text-blue-600 rounded-lg transition"><i class="fas fa-edit"></i></button>';
+                html += '<button onclick="deleteCategory(' + c.id + ')" class="w-10 h-10 bg-red-100 hover:bg-red-200 text-red-600 rounded-lg transition"><i class="fas fa-trash"></i></button>';
+                html += '</div></div>';
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function renderIconGrid() {
+            var container = document.getElementById('icon-grid');
+            container.innerHTML = ICONS.map(function(icon) {
+                return '<button type="button" onclick="selectIcon(\'' + icon + '\')" class="icon-btn w-8 h-8 rounded flex items-center justify-center hover:bg-brand-100 transition ' + (icon === 'fa-folder' ? 'bg-brand-500 text-white' : 'text-gray-600') + '"><i class="fas ' + icon + '"></i></button>';
+            }).join('');
+        }
+
+        function selectIcon(icon) {
+            document.getElementById('category-icon').value = icon;
+            document.querySelectorAll('.icon-btn').forEach(function(btn) {
+                btn.classList.remove('bg-brand-500', 'text-white');
+                btn.classList.add('text-gray-600');
+            });
+            // Encontrar o botão clicado pelo ícone
+            var buttons = document.querySelectorAll('.icon-btn');
+            buttons.forEach(function(btn) {
+                if (btn.querySelector('i').classList.contains(icon)) {
+                    btn.classList.add('bg-brand-500', 'text-white');
+                    btn.classList.remove('text-gray-600');
+                }
+            });
+        }
+
+        function openCategoryModal(id) {
+            var modal = document.getElementById('category-modal');
+            var title = document.getElementById('category-modal-title');
+            
+            if (id) {
+                var category = state.categories.find(function(c) { return c.id === id; });
+                if (category) {
+                    title.textContent = 'Editar Categoria';
+                    document.getElementById('category-id').value = category.id;
+                    document.getElementById('category-name').value = category.name;
+                    document.getElementById('category-slug').value = category.slug;
+                    document.getElementById('category-icon').value = category.icon;
+                    setTimeout(function() { selectIcon(category.icon); }, 0);
+                }
+            } else {
+                title.textContent = 'Nova Categoria';
+                document.getElementById('category-form').reset();
+                document.getElementById('category-id').value = '';
+                document.getElementById('category-icon').value = 'fa-folder';
+                renderIconGrid();
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeCategoryModal() {
+            document.getElementById('category-modal').classList.add('hidden');
+        }
+
+        function saveCategory(e) {
+            e.preventDefault();
+            
+            var id = document.getElementById('category-id').value;
+            var category = {
+                id: id ? parseInt(id) : Date.now(),
+                name: document.getElementById('category-name').value.trim(),
+                slug: document.getElementById('category-slug').value.trim().toLowerCase().replace(/\s+/g, '-'),
+                icon: document.getElementById('category-icon').value
+            };
+            
+            if (id) {
+                var index = state.categories.findIndex(function(c) { return c.id === parseInt(id); });
+                if (index !== -1) state.categories[index] = category;
+            } else {
+                state.categories.push(category);
+            }
+            
+            saveData();
+            renderCategories();
+            closeCategoryModal();
+            showToast(id ? 'Categoria atualizada!' : 'Categoria cadastrada!');
+        }
+
+        function editCategory(id) {
+            openCategoryModal(id);
+        }
+
+        function deleteCategory(id) {
+            var category = state.categories.find(function(c) { return c.id === id; });
+            if (category) {
+                state.deleteType = 'category';
+                state.deleteId = id;
+                document.getElementById('delete-item-name').textContent = category.name;
+                document.getElementById('delete-modal').classList.remove('hidden');
+            }
+        }
+
+        // ========================================
+        // EXCLUSÃO
+        // ========================================
+        function closeDeleteModal() {
+            document.getElementById('delete-modal').classList.add('hidden');
+        }
+
+        function confirmDelete() {
+            if (state.deleteType === 'product') {
+                state.products = state.products.filter(function(p) { return p.id !== state.deleteId; });
+                renderProducts();
+            } else if (state.deleteType === 'category') {
+                state.categories = state.categories.filter(function(c) { return c.id !== state.deleteId; });
+                renderCategories();
+            }
+            
+            saveData();
+            closeDeleteModal();
+            showToast('Item excluído!');
+        }
+
+        // ========================================
+        // UPLOAD DE IMAGEM
+        // ========================================
+        var currentImageTab = 'upload';
+        
+        function switchImageTab(tab) {
+            currentImageTab = tab;
+            var uploadArea = document.getElementById('image-upload-area');
+            var urlArea = document.getElementById('image-url-area');
+            var tabUpload = document.getElementById('tab-upload');
+            var tabUrl = document.getElementById('tab-url');
+            
+            if (tab === 'upload') {
+                uploadArea.classList.remove('hidden');
+                urlArea.classList.add('hidden');
+                tabUpload.classList.remove('bg-gray-200', 'text-gray-700');
+                tabUpload.classList.add('bg-brand-500', 'text-white');
+                tabUrl.classList.remove('bg-brand-500', 'text-white');
+                tabUrl.classList.add('bg-gray-200', 'text-gray-700');
+            } else {
+                uploadArea.classList.add('hidden');
+                urlArea.classList.remove('hidden');
+                tabUrl.classList.remove('bg-gray-200', 'text-gray-700');
+                tabUrl.classList.add('bg-brand-500', 'text-white');
+                tabUpload.classList.remove('bg-brand-500', 'text-white');
+                tabUpload.classList.add('bg-gray-200', 'text-gray-700');
+            }
+        }
+        
+        function handleImageUpload(input) {
+            var file = input.files[0];
+            if (!file) return;
+            
+            // Verificar tamanho (max 2MB)
+            if (file.size > 2 * 1024 * 1024) {
+                showToast('Imagem muito grande! Max 2MB');
+                input.value = '';
+                return;
+            }
+            
+            // Verificar tipo
+            if (!file.type.startsWith('image/')) {
+                showToast('Selecione uma imagem!');
+                input.value = '';
+                return;
+            }
+            
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                var base64 = e.target.result;
+                
+                // Mostrar preview
+                var preview = document.getElementById('image-preview');
+                var placeholder = document.getElementById('upload-placeholder');
+                preview.src = base64;
+                preview.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+                
+                // Salvar no campo hidden
+                document.getElementById('product-image').value = base64;
+            };
+            reader.readAsDataURL(file);
+        }
+        
+        function resetImageFields() {
+            var preview = document.getElementById('image-preview');
+            var placeholder = document.getElementById('upload-placeholder');
+            var fileInput = document.getElementById('product-image-file');
+            var urlInput = document.getElementById('product-image-url');
+            
+            preview.src = '';
+            preview.classList.add('hidden');
+            placeholder.classList.remove('hidden');
+            fileInput.value = '';
+            urlInput.value = '';
+            document.getElementById('product-image').value = '';
+            
+            // Voltar para aba upload
+            switchImageTab('upload');
+        }
+
+        // ========================================
+        // EXPORTAR / IMPORTAR
+        // ========================================
+        function exportData() {
+            var data = {
+                products: state.products,
+                categories: state.categories,
+                exportedAt: new Date().toISOString()
+            };
+            
+            var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            var url = URL.createObjectURL(blob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = 'baiano-utilidades-dados.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            showToast('Dados exportados!');
+        }
+
+        function importData(input) {
+            var file = input.files[0];
+            if (!file) return;
+            
+            var reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    var data = JSON.parse(e.target.result);
+                    
+                    if (data.products) state.products = data.products;
+                    if (data.categories) state.categories = data.categories;
+                    
+                    saveData();
+                    renderProducts();
+                    renderCategories();
+                    showToast('Dados importados!');
+                } catch (err) {
+                    showToast('Erro ao importar arquivo!');
+                }
+            };
+            reader.readAsText(file);
+            input.value = '';
+        }
+
+        function clearAllData() {
+            if (confirm('ATENÇÃO: Isso irá apagar TODOS os dados. Continuar?')) {
+                state.products = [];
+                state.categories = [];
+                saveData();
+                renderProducts();
+                renderCategories();
+                showToast('Dados apagados!');
+            }
+        }
+
+        // ========================================
+        // UTILITÁRIOS
+        // ========================================
+        function showToast(message) {
+            var toast = document.getElementById('toast');
+            document.getElementById('toast-message').textContent = message;
+            toast.classList.add('toast-show');
+            setTimeout(function() { toast.classList.remove('toast-show'); }, 2500);
+        }
+
+        // ========================================
+        // LOGIN / SENHA
+        // ========================================
+        var ADMIN_PASSWORD = 'baiano2024'; // Senha do admin
+
+        function checkPassword(e) {
+            e.preventDefault();
+            var input = document.getElementById('admin-password');
+            var error = document.getElementById('login-error');
+            
+            // Usa senha local ou do config
+            var senha = (typeof CONFIG !== 'undefined' && CONFIG.adminPassword) ? CONFIG.adminPassword : ADMIN_PASSWORD;
+            
+            if (input.value === senha) {
+                // Senha correta - mostrar admin
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('admin-content').classList.remove('hidden');
+                sessionStorage.setItem('admin_logged', 'true');
+            } else {
+                // Senha incorreta
+                error.classList.remove('hidden');
+                input.classList.add('border-red-500');
+                input.value = '';
+                input.focus();
+            }
+        }
+
+        function checkSession() {
+            if (sessionStorage.getItem('admin_logged') === 'true') {
+                document.getElementById('login-screen').classList.add('hidden');
+                document.getElementById('admin-content').classList.remove('hidden');
+            }
+        }
+
+        function logout() {
+            sessionStorage.removeItem('admin_logged');
+            document.getElementById('admin-content').classList.add('hidden');
+            document.getElementById('login-screen').classList.remove('hidden');
+            document.getElementById('admin-password').value = '';
+        }
+
+        // Verificar sessão ao carregar
+        checkSession();
+    </script>
+</body>
+</html>
