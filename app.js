@@ -9,20 +9,7 @@ console.log('🏪 Baiano Utilidades - Carregando...');
 // DADOS PADRÃO
 // ========================================
 
-var DEFAULT_PRODUCTS = [
-    { id: 1, name: 'Caderno Universitário 200 folhas', price: 29.90, image: 'https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=400', category: 'papelaria', description: 'Caderno capa dura com 200 folhas pautadas' },
-    { id: 2, name: 'Kit Canetas Coloridas 12 unidades', price: 15.90, image: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=400', category: 'papelaria', description: 'Kit com 12 canetas coloridas ponta fina' },
-    { id: 3, name: 'Organizador de Mesa', price: 45.00, image: 'https://images.unsplash.com/photo-1507925921958-8a62f3d1a50d?w=400', category: 'utilidades', description: 'Organizador multiuso em acrílico' },
-    { id: 4, name: 'Guarda-Sol Praia Grande', price: 89.90, image: 'https://images.unsplash.com/photo-1507525428034-b723cf961d3e?w=400', category: 'praia', description: 'Guarda-sol grande com proteção UV' },
-    { id: 5, name: 'Cadeira de Praia Dobrável', price: 65.00, image: 'https://images.unsplash.com/photo-1520454974749-611b7248ffdb?w=400', category: 'praia', description: 'Cadeira dobrável com 4 posições' },
-    { id: 6, name: 'Caixa Organizadora Transparente', price: 35.00, image: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=400', category: 'utilidades', description: 'Caixa organizadora 20L' },
-    { id: 7, name: 'Lápis de Cor 24 cores', price: 22.50, image: 'https://images.unsplash.com/photo-1513542789411-b6a5d4f31634?w=400', category: 'papelaria', description: 'Lápis de cor profissional' },
-    { id: 8, name: 'Boia Inflável Unicórnio', price: 55.00, image: 'https://images.unsplash.com/photo-1530866495561-507c9faab2ed?w=400', category: 'praia', description: 'Boia gigante formato unicórnio' },
-    { id: 9, name: 'Calculadora Científica', price: 49.90, image: 'https://images.unsplash.com/photo-1564466809058-bf4114d55352?w=400', category: 'papelaria', description: 'Calculadora 240 funções' },
-    { id: 10, name: 'Kit Ferramentas 25 peças', price: 79.90, image: 'https://images.unsplash.com/photo-1530124566582-a618bc2615dc?w=400', category: 'utilidades', description: 'Kit completo com 25 peças' },
-    { id: 11, name: 'Lanterna Recarregável LED', price: 39.90, image: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?w=400', category: 'outros', description: 'Lanterna LED recarregável USB' },
-    { id: 12, name: 'Mochila Escolar Resistente', price: 89.90, image: 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=400', category: 'outros', description: 'Mochila impermeável com compartimentos' }
-];
+var DEFAULT_PRODUCTS = [];
 
 var DEFAULT_CATEGORIES = [
     { id: 1, name: 'Papelaria', slug: 'papelaria', icon: 'fa-pencil' },
