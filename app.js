@@ -1,9 +1,9 @@
 // ========================================
 // BAIANO UTILIDADES - CATÁLOGO DIGITAL
-// Versão 2.0 - Limpa e Funcional
+// Versão 3.0 - Com Firebase
 // ========================================
 
-console.log('🏪 Baiano Utilidades - Carregando...');
+console.log('Baiano Utilidades - Carregando...');
 
 // ========================================
 // DADOS PADRÃO
@@ -27,7 +27,8 @@ var state = {
     categories: [],
     cart: [],
     currentCategory: 'todos',
-    searchTerm: ''
+    searchTerm: '',
+    firebaseReady: false
 };
 
 // ========================================
@@ -35,20 +36,67 @@ var state = {
 // ========================================
 
 document.addEventListener('DOMContentLoaded', function() {
-    loadProducts();
-    loadCategories();
+    // Carrinho sempre do localStorage (é local por usuário)
     loadCart();
-    
-    renderCategories();
-    renderProducts();
     updateCartUI();
     setupEventListeners();
     
-    console.log('✅ Catálogo carregado! Produtos:', state.products.length);
+    // Verificar se Firebase está disponível
+    if (typeof firebase !== 'undefined' && firebase.database) {
+        console.log('Firebase disponivel - usando banco online');
+        state.firebaseReady = true;
+        loadFromFirebase();
+    } else {
+        console.log('Firebase nao disponivel - usando localStorage');
+        loadProducts();
+        loadCategories();
+        renderCategories();
+        renderProducts();
+    }
+    
+    console.log('Catalogo iniciado!');
 });
 
 // ========================================
-// CARREGAR DADOS
+// CARREGAR DO FIREBASE (TEMPO REAL)
+// ========================================
+
+function loadFromFirebase() {
+    // Carregar categorias do Firebase
+    firebase.database().ref('categories').on('value', function(snapshot) {
+        var data = snapshot.val();
+        if (data && Array.isArray(data) && data.length > 0) {
+            state.categories = data;
+        } else if (data && typeof data === 'object') {
+            // Converter objeto para array
+            state.categories = Object.values(data);
+        } else {
+            state.categories = DEFAULT_CATEGORIES.slice();
+            // Salvar categorias padrão no Firebase
+            firebase.database().ref('categories').set(DEFAULT_CATEGORIES);
+        }
+        renderCategories();
+        console.log('Categorias carregadas:', state.categories.length);
+    });
+    
+    // Carregar produtos do Firebase
+    firebase.database().ref('products').on('value', function(snapshot) {
+        var data = snapshot.val();
+        if (data && Array.isArray(data) && data.length > 0) {
+            state.products = data;
+        } else if (data && typeof data === 'object') {
+            // Converter objeto para array
+            state.products = Object.values(data);
+        } else {
+            state.products = [];
+        }
+        renderProducts();
+        console.log('Produtos carregados:', state.products.length);
+    });
+}
+
+// ========================================
+// CARREGAR DADOS (FALLBACK LOCALSTORAGE)
 // ========================================
 
 function loadProducts() {

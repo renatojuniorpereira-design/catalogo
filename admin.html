@@ -303,7 +303,12 @@
         <span id="toast-message"></span>
     </div>
 
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    
     <script src="config.js"></script>
+    <script src="firebase-config.js"></script>
     <script>
         // ========================================
         // ESTADO
@@ -314,7 +319,8 @@
             currentTab: 'produtos',
             editingId: null,
             deleteType: null,
-            deleteId: null
+            deleteId: null,
+            firebaseReady: false
         };
 
         var ICONS = ['fa-pencil', 'fa-pen', 'fa-book', 'fa-toolbox', 'fa-umbrella-beach', 'fa-box', 'fa-folder', 'fa-tag', 'fa-star', 'fa-heart', 'fa-home', 'fa-car', 'fa-shirt', 'fa-gift', 'fa-gamepad', 'fa-music', 'fa-camera', 'fa-phone', 'fa-laptop', 'fa-tv', 'fa-utensils', 'fa-mug-hot', 'fa-leaf', 'fa-sun', 'fa-gem', 'fa-crown', 'fa-baby', 'fa-dog', 'fa-cat', 'fa-paw', 'fa-futbol', 'fa-dumbbell'];
@@ -323,11 +329,54 @@
         // INICIALIZAÇÃO
         // ========================================
         document.addEventListener('DOMContentLoaded', function() {
-            loadData();
-            renderProducts();
-            renderCategories();
             renderIconGrid();
+            
+            // Verificar se Firebase está disponível
+            if (typeof firebase !== 'undefined' && firebase.database) {
+                console.log('Admin: Firebase disponivel');
+                state.firebaseReady = true;
+                loadDataFromFirebase();
+            } else {
+                console.log('Admin: Usando localStorage');
+                loadData();
+                renderProducts();
+                renderCategories();
+            }
         });
+
+        function loadDataFromFirebase() {
+            // Carregar categorias do Firebase
+            firebase.database().ref('categories').on('value', function(snapshot) {
+                var data = snapshot.val();
+                if (data && Array.isArray(data) && data.length > 0) {
+                    state.categories = data;
+                } else if (data && typeof data === 'object') {
+                    state.categories = Object.values(data);
+                } else {
+                    state.categories = [
+                        { id: 1, name: 'Papelaria', slug: 'papelaria', icon: 'fa-pencil' },
+                        { id: 2, name: 'Utilidades', slug: 'utilidades', icon: 'fa-toolbox' },
+                        { id: 3, name: 'Praia', slug: 'praia', icon: 'fa-umbrella-beach' },
+                        { id: 4, name: 'Outros', slug: 'outros', icon: 'fa-box' }
+                    ];
+                }
+                renderCategories();
+                updateCategorySelect();
+            });
+            
+            // Carregar produtos do Firebase
+            firebase.database().ref('products').on('value', function(snapshot) {
+                var data = snapshot.val();
+                if (data && Array.isArray(data) && data.length > 0) {
+                    state.products = data;
+                } else if (data && typeof data === 'object') {
+                    state.products = Object.values(data);
+                } else {
+                    state.products = [];
+                }
+                renderProducts();
+            });
+        }
 
         function loadData() {
             try {
@@ -348,8 +397,25 @@
         }
 
         function saveData() {
-            localStorage.setItem('catalogo_products', JSON.stringify(state.products));
-            localStorage.setItem('catalogo_categories', JSON.stringify(state.categories));
+            if (state.firebaseReady) {
+                // Salvar no Firebase
+                firebase.database().ref('products').set(state.products);
+                firebase.database().ref('categories').set(state.categories);
+            } else {
+                // Fallback: localStorage
+                localStorage.setItem('catalogo_products', JSON.stringify(state.products));
+                localStorage.setItem('catalogo_categories', JSON.stringify(state.categories));
+            }
+        }
+
+        function updateCategorySelect() {
+            var select = document.getElementById('product-category');
+            if (select) {
+                select.innerHTML = '<option value="">Selecione uma categoria</option>';
+                state.categories.forEach(function(cat) {
+                    select.innerHTML += '<option value="' + cat.slug + '">' + cat.name + '</option>';
+                });
+            }
         }
 
         // ========================================
