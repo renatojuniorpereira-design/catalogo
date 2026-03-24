@@ -411,25 +411,14 @@ function shareCatalog() {
     msg += 'Faca seu pedido direto pelo WhatsApp!\n\n';
     msg += window.location.href;
     
-    // Tentar usar a API nativa de compartilhamento primeiro
-    if (navigator.share) {
-        navigator.share({
-            title: CONFIG.storeName,
-            text: 'Confira nosso catálogo digital!',
-            url: window.location.href
-        }).catch(function() {
-            // Se falhar, usar WhatsApp
-            shareViaWhatsApp(msg);
-        });
-    } else {
-        shareViaWhatsApp(msg);
-    }
+    // Compartilhar via WhatsApp
+    shareViaWhatsApp(msg);
 }
 
 function shareViaWhatsApp(msg) {
     var url = 'https://wa.me/?text=' + encodeURIComponent(msg);
     window.open(url, '_blank');
-    showToast('Compartilhando catálogo...');
+    showToast('Compartilhando catalogo...');
 }
 
 // Contato direto via WhatsApp
